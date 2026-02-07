@@ -19,6 +19,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
@@ -37,6 +38,7 @@ import com.patel.letmeknow.presentation.reminderlist.components.ReminderCard
 fun ReminderListScreen(
     onBack: () -> Unit,
     onEditReminder: (Long) -> Unit,
+    onLogs: () -> Unit,
     viewModel: ReminderListViewModel = hiltViewModel()
 ) {
     val reminders by viewModel.reminders.collectAsStateWithLifecycle()
@@ -48,6 +50,11 @@ fun ReminderListScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                actions = {
+                    TextButton(onClick = onLogs) {
+                        Text("Logs")
                     }
                 }
             )

@@ -11,4 +11,5 @@ sealed class Screen(val route: String) {
         fun createRoute(reminderId: Long): String =
             "edit_reminder/$reminderId"
     }
+    data object Logs : Screen("logs")
 }

@@ -1,5 +1,6 @@
 package com.patel.letmeknow.service
 
+import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -7,21 +8,30 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.location.Location
 import android.os.IBinder
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import com.google.android.gms.location.FusedLocationProviderClient
+import com.google.android.gms.location.LocationServices
 import com.patel.letmeknow.MainActivity
 import com.patel.letmeknow.R
+import com.patel.letmeknow.audio.TtsAudioPlayer
 import com.patel.letmeknow.data.repository.ReminderRepository
+import com.patel.letmeknow.domain.model.ReminderStatus
 import com.patel.letmeknow.geofence.GeofenceManager
+import com.patel.letmeknow.geofence.GeofenceTransitionHandler
 import com.patel.letmeknow.util.Constants
+import com.patel.letmeknow.util.DateTimeUtil
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -33,10 +43,19 @@ class LocationForegroundService : Service() {
     @Inject
     lateinit var geofenceManager: GeofenceManager
 
+    @Inject
+    lateinit var geofenceTransitionHandler: GeofenceTransitionHandler
+
+    @Inject
+    lateinit var ttsAudioPlayer: TtsAudioPlayer
+
+    private lateinit var fusedLocationClient: FusedLocationProviderClient
+
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate() {
         super.onCreate()
+        fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)
         createNotificationChannel()
     }
 
@@ -61,6 +80,9 @@ class LocationForegroundService : Service() {
             geofenceManager.registerAll(activeReminders)
             Log.d(TAG, "Monitoring ${activeReminders.size} reminder(s)")
 
+            // Start periodic schedule checker
+            startScheduleChecker()
+
             // Keep monitoring count updated
             reminderRepository.getActiveReminderCount().collect { count ->
                 if (count == 0) {
@@ -82,6 +104,59 @@ class LocationForegroundService : Service() {
     override fun onDestroy() {
         serviceScope.cancel()
         super.onDestroy()
+    }
+
+    private fun startScheduleChecker() {
+        serviceScope.launch {
+            while (true) {
+                delay(SCHEDULE_CHECK_INTERVAL_MS)
+                checkScheduledReminders()
+            }
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private suspend fun checkScheduledReminders() {
+        try {
+            val scheduledReminders = reminderRepository.getScheduledActiveReminders()
+            if (scheduledReminders.isEmpty()) return
+
+            val location: Location? = try {
+                fusedLocationClient.lastLocation.await()
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to get last location", e)
+                null
+            }
+
+            for (reminder in scheduledReminders) {
+                val scheduledTime = reminder.scheduledDateTime ?: continue
+
+                if (DateTimeUtil.isExpired(scheduledTime)) {
+                    Log.d(TAG, "Reminder ${reminder.id} expired, marking EXPIRED")
+                    reminderRepository.updateStatus(reminder.id, ReminderStatus.EXPIRED)
+                    geofenceManager.removeGeofence(reminder.id)
+                    ttsAudioPlayer.clearCache(reminder.id)
+                    continue
+                }
+
+                if (DateTimeUtil.isWithinScheduleWindow(scheduledTime) && location != null) {
+                    val results = FloatArray(1)
+                    Location.distanceBetween(
+                        location.latitude, location.longitude,
+                        reminder.latitude, reminder.longitude,
+                        results
+                    )
+                    val distanceMeters = results[0]
+
+                    if (distanceMeters <= reminder.radiusMeters) {
+                        Log.d(TAG, "Reminder ${reminder.id} in range and within schedule window, triggering")
+                        geofenceTransitionHandler.handleTransition(reminder.id.toString())
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Schedule check failed", e)
+        }
     }
 
     private fun createNotificationChannel() {
@@ -126,6 +201,7 @@ class LocationForegroundService : Service() {
     companion object {
         private const val TAG = "LocationService"
         private const val ACTION_STOP = "com.patel.letmeknow.STOP_SERVICE"
+        private const val SCHEDULE_CHECK_INTERVAL_MS = 30_000L
 
         fun start(context: Context) {
             val intent = Intent(context, LocationForegroundService::class.java)

@@ -7,6 +7,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.patel.letmeknow.presentation.create.CreateReminderSheet
+import com.patel.letmeknow.presentation.logs.ReminderLogsScreen
 import com.patel.letmeknow.presentation.map.MapScreen
 import com.patel.letmeknow.presentation.reminderlist.ReminderListScreen
 
@@ -35,7 +36,16 @@ fun NavGraph() {
                 onBack = { navController.popBackStack() },
                 onEditReminder = { reminderId ->
                     navController.navigate(Screen.EditReminder.createRoute(reminderId))
+                },
+                onLogs = {
+                    navController.navigate(Screen.Logs.route)
                 }
+            )
+        }
+
+        composable(Screen.Logs.route) {
+            ReminderLogsScreen(
+                onBack = { navController.popBackStack() }
             )
         }
 

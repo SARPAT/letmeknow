@@ -21,7 +21,7 @@ class ReminderListViewModel @Inject constructor(
 ) : ViewModel() {
 
     val reminders: StateFlow<List<Reminder>> = reminderRepository
-        .getAllReminders()
+        .getActiveReminders()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun deleteReminder(reminder: Reminder) {
