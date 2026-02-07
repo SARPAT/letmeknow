@@ -10,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.patel.letmeknow.util.Constants
 
@@ -26,15 +27,20 @@ fun RadiusSlider(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "Radius: ${radius.toInt()}m",
-            style = MaterialTheme.typography.bodyMedium,
+            text = "Set the radius",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = "${radius.toInt()}m",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
         )
         Slider(
             value = radius,
             onValueChange = onRadiusChange,
             valueRange = Constants.MIN_RADIUS_METERS..Constants.MAX_RADIUS_METERS,
-            steps = 48,
             colors = SliderDefaults.colors(
                 thumbColor = MaterialTheme.colorScheme.primary,
                 activeTrackColor = MaterialTheme.colorScheme.primary

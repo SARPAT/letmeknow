@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.patel.letmeknow.presentation.create.components.DateTimePicker
 import com.patel.letmeknow.presentation.create.components.LanguageSelector
 import com.patel.letmeknow.presentation.create.components.MessageInput
+import com.patel.letmeknow.presentation.map.components.RadiusSlider
 import com.patel.letmeknow.service.LocationForegroundService
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -107,11 +109,16 @@ fun CreateReminderSheet(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Text(
-                    text = "Radius: ${state.radius.toInt()}m",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                RadiusSlider(
+                    radius = state.radius,
+                    onRadiusChange = viewModel::onRadiusChange
                 )
+                TextButton(
+                    onClick = onBack,
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                ) {
+                    Text("View on Map")
+                }
 
                 // Message input
                 MessageInput(

@@ -4,9 +4,9 @@ object Constants {
     const val SARVAM_BASE_URL = "https://api.sarvam.ai/"
     const val SARVAM_TTS_ENDPOINT = "text-to-speech"
 
-    const val MIN_RADIUS_METERS = 100f
-    const val MAX_RADIUS_METERS = 5000f
-    const val DEFAULT_RADIUS_METERS = 500f
+    const val MIN_RADIUS_METERS = 3f
+    const val MAX_RADIUS_METERS = 50f
+    const val DEFAULT_RADIUS_METERS = 10f
 
     const val MAX_MESSAGE_LENGTH = 2500
 

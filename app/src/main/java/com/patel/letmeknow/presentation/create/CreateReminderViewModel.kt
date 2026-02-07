@@ -105,6 +105,12 @@ class CreateReminderViewModel @Inject constructor(
         _state.value = _state.value.copy(scheduledDateTime = dateTime)
     }
 
+    fun onRadiusChange(radius: Float) {
+        _state.value = _state.value.copy(
+            radius = radius.coerceIn(Constants.MIN_RADIUS_METERS, Constants.MAX_RADIUS_METERS)
+        )
+    }
+
     fun save() {
         val currentState = _state.value
         if (currentState.message.isBlank()) {
