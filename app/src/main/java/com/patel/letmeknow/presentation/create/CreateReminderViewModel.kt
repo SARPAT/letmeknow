@@ -6,6 +6,7 @@ import com.patel.letmeknow.data.repository.ReminderRepository
 import com.patel.letmeknow.domain.model.Language
 import com.patel.letmeknow.domain.model.Reminder
 import com.patel.letmeknow.domain.model.ReminderStatus
+import com.patel.letmeknow.geofence.GeofenceManager
 import com.patel.letmeknow.util.Constants
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -39,7 +40,8 @@ sealed class CreateReminderEvent {
 
 @HiltViewModel
 class CreateReminderViewModel @Inject constructor(
-    private val reminderRepository: ReminderRepository
+    private val reminderRepository: ReminderRepository,
+    private val geofenceManager: GeofenceManager
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(CreateReminderState())
@@ -133,9 +135,12 @@ class CreateReminderViewModel @Inject constructor(
                 )
 
                 if (currentState.isEditing) {
+                    geofenceManager.removeGeofence(reminder.id)
                     reminderRepository.updateReminder(reminder)
+                    geofenceManager.registerGeofence(reminder)
                 } else {
-                    reminderRepository.insertReminder(reminder)
+                    val id = reminderRepository.insertReminder(reminder)
+                    geofenceManager.registerGeofence(reminder.copy(id = id))
                 }
 
                 _events.emit(CreateReminderEvent.Saved)
