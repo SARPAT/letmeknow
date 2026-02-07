@@ -47,6 +47,8 @@ fun CreateReminderSheet(
     radius: Float,
     reminderId: Long?,
     onBack: () -> Unit,
+    onSaved: () -> Unit = onBack,
+    onViewOnMap: ((Float) -> Unit)? = null,
     viewModel: CreateReminderViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -61,7 +63,7 @@ fun CreateReminderSheet(
             when (event) {
                 is CreateReminderEvent.Saved -> {
                     LocationForegroundService.start(context)
-                    onBack()
+                    onSaved()
                 }
                 is CreateReminderEvent.Error -> { /* shown in state */ }
             }
@@ -113,11 +115,13 @@ fun CreateReminderSheet(
                     radius = state.radius,
                     onRadiusChange = viewModel::onRadiusChange
                 )
-                TextButton(
-                    onClick = onBack,
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
-                ) {
-                    Text("View on Map")
+                onViewOnMap?.let { callback ->
+                    TextButton(
+                        onClick = { callback(state.radius) },
+                        modifier = Modifier.align(Alignment.CenterHorizontally)
+                    ) {
+                        Text("View on Map")
+                    }
                 }
 
                 // Message input

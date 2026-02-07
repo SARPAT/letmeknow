@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.PermissionChecker
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
@@ -47,6 +48,7 @@ import com.patel.letmeknow.presentation.theme.GeofenceStroke
 fun MapScreen(
     onSetReminder: (lat: Double, lng: Double, radius: Float) -> Unit,
     onViewReminders: () -> Unit,
+    savedStateHandle: SavedStateHandle? = null,
     viewModel: MapViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
@@ -70,6 +72,26 @@ fun MapScreen(
                     Manifest.permission.ACCESS_COARSE_LOCATION
                 )
             )
+        }
+    }
+
+    // Handle returned radius from Create screen
+    LaunchedEffect(Unit) {
+        savedStateHandle?.getStateFlow("returned_radius", 0f)?.collect { r ->
+            if (r > 0f) {
+                viewModel.onRadiusChange(r)
+                savedStateHandle.remove<Float>("returned_radius")
+            }
+        }
+    }
+
+    // Handle clear selection after reminder saved
+    LaunchedEffect(Unit) {
+        savedStateHandle?.getStateFlow("reminder_saved", false)?.collect { saved ->
+            if (saved) {
+                viewModel.clearSelection()
+                savedStateHandle.remove<Boolean>("reminder_saved")
+            }
         }
     }
 
@@ -176,7 +198,6 @@ fun MapScreen(
                         ExtendedFloatingActionButton(
                             onClick = {
                                 onSetReminder(location.latitude, location.longitude, radius)
-                                viewModel.clearSelection()
                             },
                             icon = { Icon(Icons.Default.Add, contentDescription = null) },
                             text = { Text("Set Reminder") },

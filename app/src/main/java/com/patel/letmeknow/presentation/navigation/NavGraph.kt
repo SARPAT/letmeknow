@@ -18,14 +18,15 @@ fun NavGraph() {
         navController = navController,
         startDestination = Screen.Map.route
     ) {
-        composable(Screen.Map.route) {
+        composable(Screen.Map.route) { backStackEntry ->
             MapScreen(
                 onSetReminder = { lat, lng, radius ->
                     navController.navigate(Screen.CreateReminder.createRoute(lat, lng, radius))
                 },
                 onViewReminders = {
                     navController.navigate(Screen.ReminderList.route)
-                }
+                },
+                savedStateHandle = backStackEntry.savedStateHandle
             )
         }
 
@@ -54,7 +55,15 @@ fun NavGraph() {
                 longitude = lng,
                 radius = radius,
                 reminderId = null,
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                onSaved = {
+                    navController.previousBackStackEntry?.savedStateHandle?.set("reminder_saved", true)
+                    navController.popBackStack()
+                },
+                onViewOnMap = { updatedRadius ->
+                    navController.previousBackStackEntry?.savedStateHandle?.set("returned_radius", updatedRadius)
+                    navController.popBackStack()
+                }
             )
         }
 
