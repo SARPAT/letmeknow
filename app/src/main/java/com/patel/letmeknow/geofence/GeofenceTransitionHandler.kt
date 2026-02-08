@@ -4,6 +4,7 @@ import android.util.Log
 import com.patel.letmeknow.audio.TtsAudioPlayer
 import com.patel.letmeknow.audio.VibrationHelper
 import com.patel.letmeknow.data.repository.ReminderRepository
+import com.patel.letmeknow.data.repository.TranslationException
 import com.patel.letmeknow.data.repository.TtsRepository
 import com.patel.letmeknow.domain.model.ReminderStatus
 import com.patel.letmeknow.util.Constants
@@ -87,6 +88,9 @@ class GeofenceTransitionHandler @Inject constructor(
             ttsAudioPlayer.playAudio(audioData)
 
             Log.d(TAG, "Reminder $reminderId triggered successfully")
+        } catch (e: TranslationException) {
+            Log.e(TAG, "Translation failed for reminder $reminderId", e)
+            reminderRepository.updateError(reminderId, "Translation Error")
         } catch (e: Exception) {
             Log.e(TAG, "Failed to handle transition for reminder $reminderId", e)
             reminderRepository.updateError(reminderId, "API Error")
