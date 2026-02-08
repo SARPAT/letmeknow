@@ -4,13 +4,15 @@ import android.util.Log
 import com.patel.letmeknow.audio.TtsAudioPlayer
 import com.patel.letmeknow.audio.VibrationHelper
 import com.patel.letmeknow.data.repository.ReminderRepository
-import com.patel.letmeknow.data.repository.TranslationException
+import com.patel.letmeknow.data.repository.SarvamApiException
 import com.patel.letmeknow.data.repository.TtsRepository
 import com.patel.letmeknow.domain.model.ReminderStatus
 import com.patel.letmeknow.util.Constants
 import com.patel.letmeknow.util.DateTimeUtil
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
+import java.io.IOException
+import java.net.SocketTimeoutException
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -88,12 +90,24 @@ class GeofenceTransitionHandler @Inject constructor(
             ttsAudioPlayer.playAudio(audioData)
 
             Log.d(TAG, "Reminder $reminderId triggered successfully")
-        } catch (e: TranslationException) {
-            Log.e(TAG, "Translation failed for reminder $reminderId", e)
-            reminderRepository.updateError(reminderId, "Translation Error")
+        } catch (e: SarvamApiException) {
+            Log.e(TAG, "${e.javaClass.simpleName} for reminder $reminderId: HTTP ${e.httpCode} — ${e.apiMessage}", e)
+            val label = when {
+                e.httpCode == 403 -> "Invalid API Key"
+                e.httpCode == 422 -> "Validation Error"
+                e.httpCode == 429 -> "Rate Limited"
+                e.httpCode in 500..599 -> "Server Error"
+                else -> "Network Error"
+            }
+            reminderRepository.updateError(reminderId, label)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to handle transition for reminder $reminderId", e)
-            reminderRepository.updateError(reminderId, "API Error")
+            val label = when (e) {
+                is SocketTimeoutException -> "Timeout"
+                is IOException -> "Network Error"
+                else -> "Error: ${e.message?.take(30) ?: "Unknown"}"
+            }
+            reminderRepository.updateError(reminderId, label)
         } finally {
             mutex.unlock()
             processingLocks.remove(reminderId)

@@ -9,6 +9,7 @@ object Constants {
     const val DEFAULT_RADIUS_METERS = 10f
 
     const val MAX_MESSAGE_LENGTH = 2500
+    const val MAX_TRANSLATE_LENGTH = 1000
 
     const val TTS_MODEL = "bulbul:v3"
     const val TTS_SPEAKER = "shubh"
