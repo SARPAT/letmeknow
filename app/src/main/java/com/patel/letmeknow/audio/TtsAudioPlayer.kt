@@ -61,13 +61,16 @@ class TtsAudioPlayer @Inject constructor(
         }
     }
 
-    fun release() {
-        mediaPlayer?.apply {
-            if (isPlaying) stop()
-            reset()
-            release()
-        }
+    private fun release() {
+        val player = mediaPlayer ?: return
         mediaPlayer = null
+        try {
+            if (player.isPlaying) player.stop()
+        } catch (_: IllegalStateException) { }
+        try {
+            player.reset()
+            player.release()
+        } catch (_: IllegalStateException) { }
     }
 
     fun clearCache(reminderId: Long) {
