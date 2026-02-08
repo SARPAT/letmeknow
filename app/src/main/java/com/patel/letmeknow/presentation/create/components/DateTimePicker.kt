@@ -18,6 +18,7 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,10 +40,17 @@ fun DateTimePicker(
     scheduledDateTime: LocalDateTime?,
     onScheduleToggle: (Boolean) -> Unit,
     onDateTimeChange: (LocalDateTime) -> Unit,
+    forceShowTimePicker: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
+
+    LaunchedEffect(forceShowTimePicker) {
+        if (forceShowTimePicker) {
+            showTimePicker = true
+        }
+    }
 
     Column(modifier = modifier.fillMaxWidth()) {
         Row(

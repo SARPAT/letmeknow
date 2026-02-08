@@ -16,5 +16,7 @@ data class Reminder(
     val status: ReminderStatus = ReminderStatus.PENDING,
     val scheduledDateTime: LocalDateTime? = null,
     val createdAt: LocalDateTime = LocalDateTime.now(),
-    val triggeredAt: LocalDateTime? = null
+    val triggeredAt: LocalDateTime? = null,
+    val activatedAt: LocalDateTime? = null,
+    val lastError: String? = null
 )

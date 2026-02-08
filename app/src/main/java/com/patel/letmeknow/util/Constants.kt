@@ -20,7 +20,7 @@ object Constants {
 
     const val GEOFENCE_EXPIRATION_MS = -1L // Never expire
     const val GEOFENCE_LOITERING_DELAY_MS = 0
-    const val SCHEDULE_WINDOW_MINUTES = 30
+    const val SCHEDULE_WINDOW_MINUTES = 15
 
     const val NOTIFICATION_CHANNEL_ID = "letmeknow_service"
     const val NOTIFICATION_CHANNEL_NAME = "LetMeKnow Service"

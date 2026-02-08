@@ -8,6 +8,7 @@ import com.patel.letmeknow.domain.model.Reminder
 import com.patel.letmeknow.domain.model.ReminderStatus
 import com.patel.letmeknow.geofence.GeofenceManager
 import com.patel.letmeknow.util.Constants
+import com.patel.letmeknow.util.DateTimeUtil
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +36,7 @@ data class CreateReminderState(
 
 sealed class CreateReminderEvent {
     data object Saved : CreateReminderEvent()
+    data object InvalidTime : CreateReminderEvent()
     data class Error(val message: String) : CreateReminderEvent()
 }
 
@@ -120,9 +122,19 @@ class CreateReminderViewModel @Inject constructor(
             return
         }
 
+        val scheduledDateTime = if (currentState.hasSchedule) currentState.scheduledDateTime else null
+        if (scheduledDateTime != null && DateTimeUtil.isPastTime(scheduledDateTime)) {
+            viewModelScope.launch {
+                _events.emit(CreateReminderEvent.InvalidTime)
+            }
+            return
+        }
+
         viewModelScope.launch {
             _state.value = currentState.copy(isLoading = true)
             try {
+                val useInitialTrigger = scheduledDateTime == null
+
                 val reminder = Reminder(
                     id = currentState.editingReminderId ?: 0,
                     message = currentState.message.trim(),
@@ -130,17 +142,17 @@ class CreateReminderViewModel @Inject constructor(
                     longitude = currentState.longitude,
                     radiusMeters = currentState.radius,
                     language = currentState.language,
-                    status = if (currentState.isEditing) ReminderStatus.PENDING else ReminderStatus.PENDING,
-                    scheduledDateTime = if (currentState.hasSchedule) currentState.scheduledDateTime else null
+                    status = ReminderStatus.PENDING,
+                    scheduledDateTime = scheduledDateTime
                 )
 
                 if (currentState.isEditing) {
                     geofenceManager.removeGeofence(reminder.id)
                     reminderRepository.updateReminder(reminder)
-                    geofenceManager.registerGeofence(reminder)
+                    geofenceManager.registerGeofence(reminder, useInitialTrigger)
                 } else {
                     val id = reminderRepository.insertReminder(reminder)
-                    geofenceManager.registerGeofence(reminder.copy(id = id))
+                    geofenceManager.registerGeofence(reminder.copy(id = id), useInitialTrigger)
                 }
 
                 _events.emit(CreateReminderEvent.Saved)

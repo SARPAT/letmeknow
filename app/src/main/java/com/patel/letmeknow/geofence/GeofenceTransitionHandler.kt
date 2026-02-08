@@ -19,7 +19,8 @@ class GeofenceTransitionHandler @Inject constructor(
     private val reminderRepository: ReminderRepository,
     private val ttsRepository: TtsRepository,
     private val ttsAudioPlayer: TtsAudioPlayer,
-    private val vibrationHelper: VibrationHelper
+    private val vibrationHelper: VibrationHelper,
+    private val geofenceManager: GeofenceManager
 ) {
     private val processingLocks = ConcurrentHashMap<Long, Mutex>()
 
@@ -52,20 +53,29 @@ class GeofenceTransitionHandler @Inject constructor(
                 if (DateTimeUtil.isExpired(scheduledTime)) {
                     Log.d(TAG, "Reminder $reminderId has expired")
                     reminderRepository.updateStatus(reminderId, ReminderStatus.EXPIRED)
+                    geofenceManager.removeGeofence(reminderId)
+                    ttsAudioPlayer.clearCache(reminderId)
                     return
                 }
-                if (!DateTimeUtil.isWithinScheduleWindow(scheduledTime)) {
-                    Log.d(TAG, "Reminder $reminderId not within schedule window, stays active")
-                    reminderRepository.updateStatus(reminderId, ReminderStatus.ACTIVE)
+                if (DateTimeUtil.isWithinEntryTriggerWindow(scheduledTime)) {
+                    Log.d(TAG, "Reminder $reminderId within ±15 min entry window, triggering")
+                    // Fall through to trigger
+                } else {
+                    Log.d(TAG, "Reminder $reminderId entered zone >15 min before scheduled time, marking ACTIVE")
+                    reminderRepository.markActivated(reminderId)
                     return
                 }
             }
 
-            // Get or synthesize audio
+            // Get or synthesize audio (can fail on network error)
             val audioData = ttsAudioPlayer.getCachedAudio(reminderId)
                 ?: ttsRepository.synthesizeSpeech(reminder.message, reminder.language).also {
                     ttsAudioPlayer.cacheAudio(reminderId, it)
                 }
+
+            // TTS succeeded — clear any previous error and mark triggered before side effects
+            reminderRepository.updateError(reminderId, null)
+            reminderRepository.markTriggered(reminderId)
 
             // Vibrate twice
             vibrationHelper.vibrateTwice()
@@ -76,12 +86,10 @@ class GeofenceTransitionHandler @Inject constructor(
             // Play audio
             ttsAudioPlayer.playAudio(audioData)
 
-            // Mark as triggered
-            reminderRepository.markTriggered(reminderId)
             Log.d(TAG, "Reminder $reminderId triggered successfully")
         } catch (e: Exception) {
             Log.e(TAG, "Failed to handle transition for reminder $reminderId", e)
-            reminderRepository.updateStatus(reminderId, ReminderStatus.ACTIVE)
+            reminderRepository.updateError(reminderId, "API Error")
         } finally {
             mutex.unlock()
             processingLocks.remove(reminderId)

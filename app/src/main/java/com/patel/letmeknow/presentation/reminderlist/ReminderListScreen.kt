@@ -113,7 +113,10 @@ fun ReminderListScreen(
                     ) {
                         ReminderCard(
                             reminder = reminder,
-                            onClick = { onEditReminder(reminder.id) }
+                            onClick = { onEditReminder(reminder.id) },
+                            onRemove = if (reminder.scheduledDateTime == null) {
+                                { viewModel.deleteReminder(reminder) }
+                            } else null
                         )
                     }
                 }

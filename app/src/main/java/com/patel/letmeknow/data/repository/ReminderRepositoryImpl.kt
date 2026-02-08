@@ -41,8 +41,16 @@ class ReminderRepositoryImpl @Inject constructor(
         reminderDao.markTriggered(id, ReminderStatus.TRIGGERED, now)
     }
 
+    override suspend fun markActivated(id: Long) {
+        val now = LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)
+        reminderDao.updateStatusAndActivation(id, ReminderStatus.ACTIVE, now)
+    }
+
     override suspend fun getScheduledActiveReminders(): List<Reminder> =
         reminderDao.getScheduledActiveReminders()
+
+    override suspend fun updateError(id: Long, error: String?) =
+        reminderDao.updateError(id, error)
 
     override fun getReminderLogs(): Flow<List<Reminder>> =
         reminderDao.getReminderLogs()

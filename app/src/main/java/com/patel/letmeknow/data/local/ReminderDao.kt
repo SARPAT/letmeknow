@@ -45,6 +45,12 @@ interface ReminderDao {
     @Query("SELECT * FROM reminders WHERE status IN ('PENDING', 'ACTIVE') AND scheduledDateTime IS NOT NULL ORDER BY scheduledDateTime ASC")
     suspend fun getScheduledActiveReminders(): List<Reminder>
 
+    @Query("UPDATE reminders SET status = :status, activatedAt = :activatedAt WHERE id = :id")
+    suspend fun updateStatusAndActivation(id: Long, status: ReminderStatus, activatedAt: String)
+
+    @Query("UPDATE reminders SET lastError = :error WHERE id = :id")
+    suspend fun updateError(id: Long, error: String?)
+
     @Query("SELECT * FROM reminders WHERE status IN ('EXPIRED', 'TRIGGERED') ORDER BY COALESCE(triggeredAt, scheduledDateTime, createdAt) DESC")
     fun getReminderLogs(): Flow<List<Reminder>>
 }

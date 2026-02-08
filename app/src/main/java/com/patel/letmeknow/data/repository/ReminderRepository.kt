@@ -14,6 +14,8 @@ interface ReminderRepository {
     suspend fun deleteReminder(reminder: Reminder)
     suspend fun updateStatus(id: Long, status: ReminderStatus)
     suspend fun markTriggered(id: Long)
+    suspend fun markActivated(id: Long)
     suspend fun getScheduledActiveReminders(): List<Reminder>
+    suspend fun updateError(id: Long, error: String?)
     fun getReminderLogs(): Flow<List<Reminder>>
 }

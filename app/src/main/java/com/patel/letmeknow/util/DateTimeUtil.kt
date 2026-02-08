@@ -26,4 +26,18 @@ object DateTimeUtil {
         val minutesPast = ChronoUnit.MINUTES.between(scheduledTime, now)
         return minutesPast > Constants.SCHEDULE_WINDOW_MINUTES
     }
+
+    fun isWithinEntryTriggerWindow(scheduledTime: LocalDateTime): Boolean {
+        val now = LocalDateTime.now()
+        val minutesDiff = kotlin.math.abs(ChronoUnit.MINUTES.between(scheduledTime, now))
+        return minutesDiff <= Constants.SCHEDULE_WINDOW_MINUTES
+    }
+
+    fun hasTimeArrived(scheduledTime: LocalDateTime): Boolean {
+        return !LocalDateTime.now().isBefore(scheduledTime)
+    }
+
+    fun isPastTime(dateTime: LocalDateTime): Boolean {
+        return dateTime.isBefore(LocalDateTime.now())
+    }
 }

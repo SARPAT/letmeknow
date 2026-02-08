@@ -35,7 +35,7 @@ class GeofenceManager @Inject constructor(
         )
     }
 
-    suspend fun registerGeofence(reminder: Reminder) {
+    suspend fun registerGeofence(reminder: Reminder, useInitialTrigger: Boolean = true) {
         if (!hasLocationPermission()) {
             Log.w(TAG, "Missing location permission, cannot register geofence")
             return
@@ -53,14 +53,15 @@ class GeofenceManager @Inject constructor(
             .setLoiteringDelay(Constants.GEOFENCE_LOITERING_DELAY_MS)
             .build()
 
+        val initialTrigger = if (useInitialTrigger) GeofencingRequest.INITIAL_TRIGGER_ENTER else 0
         val request = GeofencingRequest.Builder()
-            .setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_ENTER)
+            .setInitialTrigger(initialTrigger)
             .addGeofence(geofence)
             .build()
 
         try {
             geofencingClient.addGeofences(request, geofencePendingIntent).await()
-            Log.d(TAG, "Geofence registered for reminder ${reminder.id}")
+            Log.d(TAG, "Geofence registered for reminder ${reminder.id} (initialTrigger=$useInitialTrigger)")
         } catch (e: SecurityException) {
             Log.e(TAG, "SecurityException registering geofence", e)
         } catch (e: Exception) {
@@ -71,7 +72,15 @@ class GeofenceManager @Inject constructor(
     suspend fun registerAll(reminders: List<Reminder>) {
         if (!hasLocationPermission() || reminders.isEmpty()) return
 
-        // GeofencingClient supports max 100 geofences
+        val (scheduled, nonScheduled) = reminders.partition { it.scheduledDateTime != null }
+
+        registerBatch(nonScheduled, useInitialTrigger = true)
+        registerBatch(scheduled, useInitialTrigger = false)
+    }
+
+    private suspend fun registerBatch(reminders: List<Reminder>, useInitialTrigger: Boolean) {
+        if (reminders.isEmpty()) return
+
         reminders.chunked(100).forEach { batch ->
             val geofences = batch.map { reminder ->
                 Geofence.Builder()
@@ -87,14 +96,15 @@ class GeofenceManager @Inject constructor(
                     .build()
             }
 
+            val initialTrigger = if (useInitialTrigger) GeofencingRequest.INITIAL_TRIGGER_ENTER else 0
             val request = GeofencingRequest.Builder()
-                .setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_ENTER)
+                .setInitialTrigger(initialTrigger)
                 .addGeofences(geofences)
                 .build()
 
             try {
                 geofencingClient.addGeofences(request, geofencePendingIntent).await()
-                Log.d(TAG, "Registered ${batch.size} geofences")
+                Log.d(TAG, "Registered ${batch.size} geofences (initialTrigger=$useInitialTrigger)")
             } catch (e: SecurityException) {
                 Log.e(TAG, "SecurityException registering geofences", e)
             } catch (e: Exception) {
