@@ -9,8 +9,10 @@ import com.patel.letmeknow.data.repository.TtsRepository
 import com.patel.letmeknow.domain.model.ReminderStatus
 import com.patel.letmeknow.util.Constants
 import com.patel.letmeknow.util.DateTimeUtil
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.net.SocketTimeoutException
 import java.util.concurrent.ConcurrentHashMap
@@ -80,14 +82,13 @@ class GeofenceTransitionHandler @Inject constructor(
             reminderRepository.updateError(reminderId, null)
             reminderRepository.markTriggered(reminderId)
 
-            // Vibrate twice
-            vibrationHelper.vibrateTwice()
-
-            // Wait for vibration to finish
-            delay(Constants.VIBRATION_DELAY_MS)
-
-            // Play audio
-            ttsAudioPlayer.playAudio(audioData)
+            // Once triggered, vibration + audio must complete even if parent coroutine
+            // is cancelled (e.g. service stopping because active reminder count dropped to 0)
+            withContext(NonCancellable) {
+                vibrationHelper.vibrateTwice()
+                delay(Constants.VIBRATION_DELAY_MS)
+                ttsAudioPlayer.playAudio(audioData)
+            }
 
             Log.d(TAG, "Reminder $reminderId triggered successfully")
         } catch (e: SarvamApiException) {
