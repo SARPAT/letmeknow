@@ -26,6 +26,7 @@ import com.patel.letmeknow.util.DateTimeUtil
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -52,6 +53,8 @@ class LocationForegroundService : Service() {
     private lateinit var fusedLocationClient: FusedLocationProviderClient
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var scheduleCheckerJob: Job? = null
+    private var monitorJob: Job? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -67,7 +70,11 @@ class LocationForegroundService : Service() {
             }
         }
 
-        serviceScope.launch {
+        // Cancel previous jobs to avoid duplicate loops on re-onStartCommand
+        monitorJob?.cancel()
+        scheduleCheckerJob?.cancel()
+
+        monitorJob = serviceScope.launch {
             val activeReminders = reminderRepository.getActiveReminders().first()
 
             if (activeReminders.isEmpty()) {
@@ -87,6 +94,7 @@ class LocationForegroundService : Service() {
             reminderRepository.getActiveReminderCount().collect { count ->
                 if (count == 0) {
                     Log.d(TAG, "No more active reminders, stopping service")
+                    scheduleCheckerJob?.cancel()
                     stopSelf()
                 } else {
                     val notification = createNotification(count)
@@ -107,25 +115,35 @@ class LocationForegroundService : Service() {
     }
 
     private fun startScheduleChecker() {
-        serviceScope.launch {
+        scheduleCheckerJob?.cancel()
+        scheduleCheckerJob = serviceScope.launch {
             while (true) {
                 delay(SCHEDULE_CHECK_INTERVAL_MS)
-                checkScheduledReminders()
+                val hasScheduled = checkScheduledReminders()
+                if (!hasScheduled) {
+                    Log.d(TAG, "No scheduled reminders remaining, stopping checker")
+                    break
+                }
             }
         }
     }
 
+    /** @return true if there are still scheduled reminders to monitor */
     @SuppressLint("MissingPermission")
-    private suspend fun checkScheduledReminders() {
+    private suspend fun checkScheduledReminders(): Boolean {
         try {
             val scheduledReminders = reminderRepository.getScheduledActiveReminders()
-            if (scheduledReminders.isEmpty()) return
+            if (scheduledReminders.isEmpty()) return false
 
             val location: Location? = try {
                 fusedLocationClient.lastLocation.await()
             } catch (e: Exception) {
                 Log.w(TAG, "Failed to get last location", e)
                 null
+            }
+
+            if (location == null) {
+                Log.d(TAG, "Location unavailable, skipping proximity checks")
             }
 
             for (reminder in scheduledReminders) {
@@ -154,8 +172,10 @@ class LocationForegroundService : Service() {
                     }
                 }
             }
+            return true
         } catch (e: Exception) {
             Log.e(TAG, "Schedule check failed", e)
+            return true
         }
     }
 

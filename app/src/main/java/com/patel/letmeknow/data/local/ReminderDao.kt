@@ -42,9 +42,9 @@ interface ReminderDao {
     @Query("SELECT COUNT(*) FROM reminders WHERE status IN ('PENDING', 'ACTIVE')")
     fun getActiveReminderCount(): Flow<Int>
 
-    @Query("SELECT * FROM reminders WHERE status IN ('PENDING', 'ACTIVE') AND scheduledDateTime IS NOT NULL")
+    @Query("SELECT * FROM reminders WHERE status IN ('PENDING', 'ACTIVE') AND scheduledDateTime IS NOT NULL ORDER BY scheduledDateTime ASC")
     suspend fun getScheduledActiveReminders(): List<Reminder>
 
-    @Query("SELECT * FROM reminders WHERE status IN ('EXPIRED', 'TRIGGERED') AND scheduledDateTime IS NOT NULL ORDER BY triggeredAt DESC")
+    @Query("SELECT * FROM reminders WHERE status IN ('EXPIRED', 'TRIGGERED') ORDER BY COALESCE(triggeredAt, scheduledDateTime, createdAt) DESC")
     fun getReminderLogs(): Flow<List<Reminder>>
 }

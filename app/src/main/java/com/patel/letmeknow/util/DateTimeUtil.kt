@@ -17,8 +17,8 @@ object DateTimeUtil {
 
     fun isWithinScheduleWindow(scheduledTime: LocalDateTime, windowMinutes: Int = Constants.SCHEDULE_WINDOW_MINUTES): Boolean {
         val now = LocalDateTime.now()
-        val minutesDiff = ChronoUnit.MINUTES.between(now, scheduledTime)
-        return minutesDiff in -windowMinutes.toLong()..windowMinutes.toLong()
+        val minutesPast = ChronoUnit.MINUTES.between(scheduledTime, now)
+        return minutesPast in 0..windowMinutes.toLong()
     }
 
     fun isExpired(scheduledTime: LocalDateTime): Boolean {

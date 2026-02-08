@@ -31,7 +31,7 @@ import com.patel.letmeknow.util.DateTimeUtil
 @Composable
 fun ReminderCard(
     reminder: Reminder,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val statusColor = when (reminder.status) {
@@ -42,7 +42,8 @@ fun ReminderCard(
     }
 
     Card(
-        onClick = onClick,
+        onClick = onClick ?: {},
+        enabled = onClick != null,
         modifier = modifier.fillMaxWidth(),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {

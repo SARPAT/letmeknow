@@ -4,6 +4,8 @@ import android.content.Context
 import android.media.MediaPlayer
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -14,6 +16,7 @@ class TtsAudioPlayer @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
     private var mediaPlayer: MediaPlayer? = null
+    private val playbackMutex = Mutex()
     private val cacheDir: File by lazy {
         File(context.cacheDir, "tts_audio").also { it.mkdirs() }
     }
@@ -28,7 +31,7 @@ class TtsAudioPlayer @Inject constructor(
         file.writeBytes(audioData)
     }
 
-    suspend fun playAudio(audioData: ByteArray) {
+    suspend fun playAudio(audioData: ByteArray) = playbackMutex.withLock {
         release()
         val tempFile = File.createTempFile("tts_", ".wav", cacheDir)
         tempFile.writeBytes(audioData)
