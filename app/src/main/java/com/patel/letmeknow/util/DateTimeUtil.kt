@@ -15,22 +15,10 @@ object DateTimeUtil {
 
     fun formatDateTime(dateTime: LocalDateTime): String = dateTime.format(dateTimeFormatter)
 
-    fun isWithinScheduleWindow(scheduledTime: LocalDateTime, windowMinutes: Int = Constants.SCHEDULE_WINDOW_MINUTES): Boolean {
-        val now = LocalDateTime.now()
-        val minutesPast = ChronoUnit.MINUTES.between(scheduledTime, now)
-        return minutesPast in 0..windowMinutes.toLong()
-    }
-
     fun isExpired(scheduledTime: LocalDateTime): Boolean {
         val now = LocalDateTime.now()
         val minutesPast = ChronoUnit.MINUTES.between(scheduledTime, now)
         return minutesPast > Constants.SCHEDULE_WINDOW_MINUTES
-    }
-
-    fun isWithinEntryTriggerWindow(scheduledTime: LocalDateTime): Boolean {
-        val now = LocalDateTime.now()
-        val minutesDiff = kotlin.math.abs(ChronoUnit.MINUTES.between(scheduledTime, now))
-        return minutesDiff <= Constants.SCHEDULE_WINDOW_MINUTES
     }
 
     fun hasTimeArrived(scheduledTime: LocalDateTime): Boolean {

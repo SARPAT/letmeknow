@@ -62,14 +62,17 @@ class GeofenceTransitionHandler @Inject constructor(
                     ttsAudioPlayer.clearCache(reminderId)
                     return
                 }
-                if (DateTimeUtil.isWithinEntryTriggerWindow(scheduledTime)) {
-                    Log.d(TAG, "Reminder $reminderId within ±15 min entry window, triggering")
-                    // Fall through to trigger
-                } else {
-                    Log.d(TAG, "Reminder $reminderId entered zone >15 min before scheduled time, marking ACTIVE")
-                    reminderRepository.markActivated(reminderId)
+                if (!DateTimeUtil.hasTimeArrived(scheduledTime)) {
+                    // Scheduled time is still in the future — mark ACTIVE (user is in zone)
+                    // and let the schedule checker trigger when the time actually arrives
+                    if (reminder.status == ReminderStatus.PENDING) {
+                        Log.d(TAG, "Reminder $reminderId in zone before scheduled time, marking ACTIVE")
+                        reminderRepository.markActivated(reminderId)
+                    }
                     return
                 }
+                Log.d(TAG, "Reminder $reminderId scheduled time arrived, triggering")
+                // Fall through to trigger
             }
 
             // Get or synthesize audio (can fail on network error)

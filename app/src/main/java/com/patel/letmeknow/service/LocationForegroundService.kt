@@ -157,6 +157,15 @@ class LocationForegroundService : Service() {
                     continue
                 }
 
+                // ACTIVE reminders already had proximity confirmed at entry time.
+                // Trigger based on time alone — no fresh location check needed.
+                if (reminder.status == ReminderStatus.ACTIVE && DateTimeUtil.hasTimeArrived(scheduledTime)) {
+                    Log.d(TAG, "Reminder ${reminder.id} ACTIVE and time arrived, triggering")
+                    geofenceTransitionHandler.handleTransition(reminder.id.toString())
+                    continue
+                }
+
+                // PENDING reminders need a proximity check to confirm they're in zone
                 if (location != null) {
                     val results = FloatArray(1)
                     Location.distanceBetween(
@@ -167,15 +176,13 @@ class LocationForegroundService : Service() {
                     val distanceMeters = results[0]
 
                     if (distanceMeters <= reminder.radiusMeters) {
-                        // Case I: device is in zone, mark ACTIVE if still PENDING
                         if (reminder.status == ReminderStatus.PENDING) {
                             Log.d(TAG, "Reminder ${reminder.id} in proximity, marking ACTIVE")
                             reminderRepository.markActivated(reminder.id)
                         }
 
-                        // Trigger if time has arrived (expiry check above guards > 15 min)
                         if (DateTimeUtil.hasTimeArrived(scheduledTime)) {
-                            Log.d(TAG, "Reminder ${reminder.id} in range and within schedule window, triggering")
+                            Log.d(TAG, "Reminder ${reminder.id} in range and time arrived, triggering")
                             geofenceTransitionHandler.handleTransition(reminder.id.toString())
                         }
                     }
